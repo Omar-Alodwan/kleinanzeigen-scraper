@@ -1,0 +1,24 @@
+# Secrets and local data
+.env
+.env.*
+!.env.example
+*.db
+*.db-shm
+*.db-wal
+*.db-journal
+
+# Build and test output
+/dealz
+/kleinanzeigen-scraper
+*.exe
+*.exe~
+*.test
+coverage.out
+/dist/
+
+# Editor, tool and OS state
+.claude/
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db

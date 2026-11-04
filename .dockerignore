@@ -1,0 +1,14 @@
+.env
+*.db
+*.db-shm
+*.db-wal
+.git
+.github
+.claude
+dealz
+dealz.exe
+kleinanzeigen-scraper*
+dist
+docs
+.idea
+.vscode

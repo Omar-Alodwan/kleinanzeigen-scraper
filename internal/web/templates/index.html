@@ -1,0 +1,90 @@
+{{template "head"}}
+<div class="dark">
+  <header class="wrap topbar">
+    {{template "logo"}}
+    <div class="status">
+      {{if .Failures}}<span><i class="dot bad"></i>Sites not responding</span>{{else}}<span><i class="dot ok"></i>Sites OK</span>{{end}}
+      {{if not .TelegramReady}}<span><i class="dot bad"></i>Telegram not set up</span>
+      {{else if eq .TelegramTest "ok"}}<span><i class="dot ok"></i>Test message sent</span>
+      {{else if .TelegramTest}}<span title="{{.TelegramTest}}"><i class="dot bad"></i>Telegram test failed</span>
+      {{else}}<span><i class="dot ok"></i>Telegram set up</span>{{end}}
+      {{if .TelegramReady}}<form method="post" action="/telegram/test"><button class="btn line">Test Telegram</button></form>{{end}}
+      <a class="btn light" href="/new">Add search</a>
+    </div>
+  </header>
+
+  <section class="wrap board" aria-label="Upcoming searches">
+    {{if .Blocked}}<p class="alert" role="alert">All searches are paused until {{when .PauseUntil}} after {{.Failures}} failed {{if eq .Failures 1}}try{{else}}tries{{end}}.</p>{{end}}
+    {{if and .TelegramTest (ne .TelegramTest "ok")}}<p class="alert" role="alert">Telegram test failed: {{.TelegramTest}}</p>{{end}}
+    <div class="board-head">
+      <h1 class="display">Next searches</h1>
+      <p>{{.Running}} running · {{.Paused}} paused · every run at least 15 min apart</p>
+    </div>
+
+    {{if .Rows}}
+    <ul class="rows">
+      {{range .Rows}}
+      <li class="row{{if .Paused}} is-paused{{end}}">
+        <div class="when">
+          <div class="tiles" aria-hidden="true">{{range .Tiles}}<span class="tile{{if .Colon}} colon{{end}}">{{.C}}</span>{{end}}</div>
+          <small>{{if .Day}}{{.Day}}{{else}}Today{{end}}</small>
+        </div>
+        <div class="row-main">
+          <h2><a href="/searches/{{.ID}}">{{.Name}}</a></h2>
+          <p>{{.Chips}}</p>
+          {{template "run" .ID}}
+          {{if .LastError}}<p class="row-error">{{.LastError}}</p>{{end}}
+        </div>
+        <div class="row-count"><strong>{{.LastTotal}}</strong>on the sites · last run {{when .LastRunAt}}</div>
+        <form class="row-actions" method="post">
+          {{template "actions" actions .Search "yellow-line"}}
+          <a class="btn line" href="/searches/{{.ID}}">Open</a>
+        </form>
+      </li>
+      {{end}}
+    </ul>
+    {{else}}
+    <div class="board-empty">
+      <p>Nothing on the board yet.</p>
+      <a class="btn yellow" href="/new">Add your first search</a>
+    </div>
+    {{end}}
+
+    <div class="strip-block">
+      <div class="strip-head"><span>Next 24 hours</span><span>{{if ne .Quiet.Start .Quiet.End}}Night pause {{printf "%02d" .Quiet.Start}}:00 to {{printf "%02d" .Quiet.End}}:00{{else}}No night pause{{end}}</span></div>
+      <div class="strip">
+        {{range .Nights}}<i class="night" style="left:{{.Left}};width:{{.Width}}"></i>{{end}}
+        {{range .Marks}}<i class="mark" style="left:{{.Left}}" title="{{.Label}}"></i>{{end}}
+      </div>
+      <div class="strip-ticks">{{range .Ticks}}<span>{{.}}</span>{{end}}</div>
+    </div>
+  </section>
+</div>
+
+<main class="wrap ground">
+  <div class="section-head">
+    <h2 class="display small">Latest finds</h2>
+    <p>What Telegram sent you most recently</p>
+  </div>
+  {{if .Finds}}
+  <ul class="ads">{{range .Finds}}{{template "ad" .}}{{end}}</ul>
+  {{else}}
+  <p class="empty">No alerts yet. A new search records current ads silently, so finds appear here once something new turns up.</p>
+  {{end}}
+
+  <details class="settings">
+    <summary>Search hours</summary>
+    <form method="post" action="/settings" class="settings-form">
+      {{$q := .Quiet}}
+      <label>No searches from
+        <select name="quiet_start">{{range hours}}<option value="{{.}}" {{if eq . $q.Start}}selected{{end}}>{{printf "%02d" .}}:00</option>{{end}}</select>
+      </label>
+      <label>until
+        <select name="quiet_end">{{range hours}}<option value="{{.}}" {{if eq . $q.End}}selected{{end}}>{{printf "%02d" .}}:00</option>{{end}}</select>
+      </label>
+      <button class="btn dark-fill">Save</button>
+    </form>
+    <p class="hint">Choose the same hour twice to search all night. Run now starts right away, even at night.</p>
+  </details>
+</main>
+{{template "foot"}}

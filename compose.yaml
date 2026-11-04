@@ -1,0 +1,15 @@
+services:
+  dealz:
+    build: .
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8080:8080" # no login: keep it local, see SECURITY.md
+    environment:
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
+      TELEGRAM_CHAT_ID: ${TELEGRAM_CHAT_ID:-}
+      KA_APP_VERSION: ${KA_APP_VERSION:-}
+    volumes:
+      - dealz-data:/data
+
+volumes:
+  dealz-data:

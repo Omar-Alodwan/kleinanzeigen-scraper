@@ -1,0 +1,73 @@
+{{template "head"}}
+{{$s := .S}}{{$show := .Show}}
+<div class="dark">
+  <header class="wrap topbar">
+    {{template "logo"}}
+    <a class="plain-link" href="/">Back to searches</a>
+  </header>
+  <section class="wrap detail-hero">
+    <div class="detail-title">
+      <h1 class="display big">{{$s.Name}}</h1>
+      <ul class="chips">{{range chips $s}}<li>{{.}}</li>{{end}}<li>Every {{div $s.IntervalMin 60}} hours</li></ul>
+      {{if $s.LastError}}<p class="row-error">{{$s.LastError}}</p>{{end}}
+      {{template "run" $s.ID}}
+    </div>
+    <div class="detail-side">
+      <div class="stats">
+        <div>{{if $s.Paused}}Status<b class="yellow-text">Paused</b>{{else if due $s.NextRunAt}}Status<b class="yellow-text">Queued</b>{{else}}Next run<b class="yellow-text">{{clock $s.NextRunAt}}</b>{{end}}</div>
+        <div>Last run<b>{{clock $s.LastRunAt}}</b></div>
+        <div>On the sites<b>{{$s.LastTotal}}</b></div>
+      </div>
+      <form class="row-actions start" method="post">
+        <input type="hidden" name="back" value="detail">
+        {{template "actions" actions $s "yellow"}}
+        <a class="btn line" href="/searches/{{$s.ID}}/edit">Edit</a>
+        <button class="btn danger-line" form="delete-form" data-confirm="Delete this search and its saved ads?">Delete</button>
+      </form>
+      <form id="delete-form" method="post" action="/searches/{{$s.ID}}/delete"></form>
+    </div>
+  </section>
+</div>
+
+<main class="wrap ground">
+  {{if .Matches}}<p class="saved" role="status">Saved. {{site $s}} has {{.Matches}} matching ads, before your word and age filters.{{if $s.Baseline}} They'll be recorded silently, then you'll only get alerts for new ones.{{end}}</p>{{end}}
+  <div class="section-head center">
+    <h2 class="display small">Found ads</h2>
+    <div class="tabs-row">
+      <nav class="tabs" aria-label="Show">
+        <a href="/searches/{{$s.ID}}" {{if not $show}}aria-current="true"{{end}}>All</a>
+        <a href="/searches/{{$s.ID}}?show=drops" {{if eq $show "drops"}}aria-current="true"{{end}}>Price drops</a>
+        <a href="/searches/{{$s.ID}}?show=latest" {{if eq $show "latest"}}aria-current="true"{{end}}>Latest run</a>
+        <a href="/searches/{{$s.ID}}?show=unfiltered" {{if eq $show "unfiltered"}}aria-current="true"{{end}}>Unfiltered</a>
+      </nav>
+      {{if eq $s.Source "both"}}{{if $s.WebURL}}<a class="plain-link" href="{{$s.WebURL}}" target="_blank" rel="noopener">Open on Kleinanzeigen</a>{{end}}
+      <a class="plain-link" href="https://www.mydealz.de/search?q={{$s.Keyword}}" target="_blank" rel="noopener">Open on mydealz</a>
+      {{else if $s.WebURL}}<a class="plain-link" href="{{$s.WebURL}}" target="_blank" rel="noopener">Open on {{site $s}}</a>{{end}}
+    </div>
+  </div>
+  {{if eq $show "unfiltered"}}<p class="hint live-hint">Live from the sites right now, newest 30 per site and spelling, ignoring your age and word filters. Ads your filters hide say why.</p>{{end}}
+  {{if .LiveError}}<p class="empty">{{.LiveError}}</p>
+  {{else if .Ads}}
+  <ul class="ads">{{range .Ads}}{{template "ad" .}}{{end}}</ul>
+  {{else if .Total}}
+  <p class="empty">Nothing in this view yet.</p>
+  {{else if and $s.LastRunAt $s.LastTotal}}
+  <p class="empty">The sites list {{$s.LastTotal}} ads, but none pass your filters{{if $s.MaxAgeDays}}: they may be older than {{ageLabel $s.MaxAgeDays}}{{end}}, or miss a required word. Edit the search to widen it.</p>
+  {{else}}
+  <p class="empty">Nothing yet. The first run records current ads{{if due $s.NextRunAt}} and is queued{{end}}.</p>
+  {{end}}
+
+  <div class="section-head">
+    <h2 class="display small">Run history</h2>
+    <p>The last 20 runs</p>
+  </div>
+  {{if .Runs}}
+  <table class="runs">
+    <thead><tr><th>When</th><th>Listed</th><th>New ads</th><th>Result</th></tr></thead>
+    <tbody>{{range .Runs}}<tr><td>{{when .At}}</td><td>{{.Total}}</td><td>{{.New}}</td><td>{{if .Error}}<span class="row-error">{{.Error}}</span>{{else}}OK{{end}}</td></tr>{{end}}</tbody>
+  </table>
+  {{else}}
+  <p class="empty">No runs yet.</p>
+  {{end}}
+</main>
+{{template "foot"}}

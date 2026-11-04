@@ -1,0 +1,32 @@
+[Unit]
+Description=Dealz Kleinanzeigen deal watcher
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=dealz
+WorkingDirectory=/opt/dealz
+ExecStart=/opt/dealz/dealz
+# Reachable from the LAN; there is no login, so don't expose this port to the internet (see SECURITY.md).
+Environment=LISTEN=0.0.0.0:8080
+Environment=DB_PATH=/opt/dealz/dealz.db
+Restart=on-failure
+RestartSec=10
+UMask=0077
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictNamespaces=true
+LockPersonality=true
+MemoryDenyWriteExecute=true
+CapabilityBoundingSet=
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+ReadWritePaths=/opt/dealz
+
+[Install]
+WantedBy=multi-user.target

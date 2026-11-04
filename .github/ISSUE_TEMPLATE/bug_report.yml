@@ -1,0 +1,31 @@
+name: Bug report
+description: Something doesn't work as expected
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What you did, what you expected, and what happened instead.
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Log output
+      description: Relevant lines from the Dealz log. Remove your Telegram token and chat ID first.
+      render: text
+  - type: input
+    id: version
+    attributes:
+      label: Dealz version or commit
+  - type: dropdown
+    id: site
+    attributes:
+      label: Which site?
+      options: [Kleinanzeigen, mydealz, Both, Not site-related]
+  - type: dropdown
+    id: install
+    attributes:
+      label: How do you run it?
+      options: [go run / binary, Docker, systemd, Other]

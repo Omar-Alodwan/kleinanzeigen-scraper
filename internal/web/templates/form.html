@@ -1,0 +1,125 @@
+{{template "head"}}
+{{$s := .S}}{{$back := printf "/searches/%d" $s.ID}}{{if .New}}{{$back = "/"}}{{end}}
+<div class="dark">
+  <header class="wrap topbar">
+    {{template "logo"}}
+    <a class="plain-link" href="{{$back}}">{{if .New}}Back to searches{{else}}Back to search{{end}}</a>
+  </header>
+  {{if .Error}}<p class="wrap alert" role="alert">Not saved: {{.Error}}.</p>{{end}}
+  <div class="wrap hunt">
+    <h1 class="display">{{if .New}}What are you hunting?{{else}}Edit search{{end}}</h1>
+    <label class="hunt-field">
+      <span class="sr">Keyword</span>
+      <input form="search-form" name="keyword" id="keyword" value="{{$s.Keyword}}" required maxlength="100" autocomplete="off" {{if .New}}autofocus{{end}} placeholder="Schreibtisch">
+    </label>
+  </div>
+</div>
+
+<form id="search-form" class="wrap form-layout" method="post" action="{{if .New}}/searches{{else}}/searches/{{$s.ID}}{{end}}" data-attrs="{{json $s.Attrs}}" data-source="{{$s.SourceOrKA}}">
+  <div class="form-main">
+    {{$src := $s.SourceOrKA}}
+    <fieldset class="plain">
+      <legend class="form-h">Where to look</legend>
+      <div class="pills">
+        <label class="pill"><input type="radio" name="source" value="ka" {{if eq $src "ka"}}checked{{end}}><span>Kleinanzeigen</span></label>
+        <label class="pill"><input type="radio" name="source" value="md" {{if eq $src "md"}}checked{{end}}><span>mydealz</span></label>
+        <label class="pill"><input type="radio" name="source" value="both" {{if eq $src "both"}}checked{{end}}><span>Both</span></label>
+      </div>
+    </fieldset>
+
+    <fieldset class="plain ka-only">
+      <legend class="form-h">Best matching category</legend>
+      <input type="hidden" name="category_id" id="category_id" value="{{$s.CategoryID}}">
+      <input type="hidden" name="category_name" id="category_name" value="{{$s.CategoryName}}">
+      <div id="categories" class="cat-grid" aria-live="polite">
+        {{if $s.CategoryID}}<p class="hint wide">Current: {{$s.CategoryName}}. Change the keyword to see other suggestions.</p>
+        {{else if not .New}}<p class="hint wide">Current: all categories. Change the keyword to see suggestions.</p>
+        {{else}}<p class="hint wide">Type a keyword to see matching categories.</p>{{end}}
+      </div>
+    </fieldset>
+
+    <section class="panel">
+      <h2 class="form-h"><span class="md-only">Kleinanzeigen </span>Price and place</h2>
+      <p class="hint md-only">Place and radius only apply to Kleinanzeigen. mydealz deals are online, so they have no location.</p>
+      <div class="fields">
+        <label>Min price (€)<input name="min_price" id="min_price" type="number" min="0" inputmode="numeric" value="{{if $s.MinPrice}}{{$s.MinPrice}}{{end}}"></label>
+        <label>Max price (€)<input name="max_price" id="max_price" type="number" min="0" inputmode="numeric" value="{{if $s.MaxPrice}}{{$s.MaxPrice}}{{end}}"></label>
+        <div class="combo ka-only">
+          <label>Location<input id="location" name="location_name" value="{{$s.LocationName}}" autocomplete="off" placeholder="Empty = all Germany"></label>
+          <input type="hidden" name="location_id" id="location_id" value="{{$s.LocationID}}">
+          <ul id="location-list" class="dropdown" hidden></ul>
+        </div>
+      </div>
+      <fieldset class="plain ka-only">
+        <legend class="field-label">Radius</legend>
+        <div class="pills">
+          {{range radii}}<label class="pill"><input type="radio" name="distance" value="{{.}}" {{if eq . $s.DistanceKm}}checked{{end}}><span>{{if .}}{{.}} km{{else}}City{{end}}</span></label>{{end}}
+        </div>
+      </fieldset>
+    </section>
+
+    <section class="panel md-only">
+      <h2 class="form-h">mydealz price</h2>
+      <div class="fields">
+        <label>Min price (€)<input name="md_min_price" id="md_min_price" type="number" min="0" inputmode="numeric" value="{{if $s.MDMinPrice}}{{$s.MDMinPrice}}{{end}}"></label>
+        <label>Max price (€)<input name="md_max_price" id="md_max_price" type="number" min="0" inputmode="numeric" value="{{if $s.MDMaxPrice}}{{$s.MDMaxPrice}}{{end}}"></label>
+      </div>
+      <p class="hint">mydealz only filters by keyword and price, never by place.</p>
+    </section>
+
+    <section class="panel">
+      <h2 class="form-h">Narrow it down</h2>
+      <div id="filters" class="filters ka-only"></div>
+      <div class="fields wide-fields">
+        <label class="wide">Also search for (optional)<input name="alt_keywords" value="{{$s.AltKeywords}}" maxlength="1000" placeholder="Schreibtisch höhenverstellbar, Stehpult"><small>Other spellings, comma separated. Each is searched too and an ad is only sent once.</small></label>
+        <label>Must contain all (optional)<input name="require" value="{{$s.Require}}" maxlength="1000" placeholder="höhenverstellbar, 160"></label>
+        <label>Exclude any<input name="exclude" value="{{$s.Exclude}}" maxlength="1000" placeholder="defekt, bastler"></label>
+      </div>
+      <label class="short">Max ad age
+        <select name="max_age_days">
+          {{range ages $s.MaxAgeDays}}<option value="{{.}}" {{if eq . $s.MaxAgeDays}}selected{{end}}>{{ageLabel .}}</option>{{end}}
+          <option value="0" {{if eq $s.MaxAgeDays 0}}selected{{end}}>No limit</option>
+        </select>
+      </label>
+      <div class="checks ka-only">
+        <label><input type="checkbox" name="private_only" {{if $s.PrivateOnly}}checked{{end}}>Private sellers only</label>
+        <label><input type="checkbox" name="offers_only" {{if $s.OffersOnly}}checked{{end}}>Hide "Suche" ads</label>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2 class="form-h">Schedule</h2>
+      <div class="fields">
+        <label>Search every (hours)<input name="interval_hours" type="number" min="2" max="168" required value="{{div $s.IntervalMin 60}}"><small>Each run varies by up to 1 hour.</small></label>
+        <label>End date (optional)<input name="ends_on" type="date" value="{{date $s.EndsAt}}"></label>
+        {{if not .New}}<label>Name<input name="name" value="{{$s.Name}}" maxlength="100"></label>{{end}}
+      </div>
+    </section>
+  </div>
+
+  <aside class="preview">
+    <div>
+      <p class="preview-label">Listed right now</p>
+      <p class="preview-count" id="count" aria-live="polite">–</p>
+      <p class="preview-label">Before your word and age filters</p>
+    </div>
+    <dl class="preview-list">
+      <dt>Site</dt><dd id="p-site">{{if .New}}Kleinanzeigen{{else}}{{site $s}}{{end}}</dd>
+      <dt>Category</dt><dd id="p-category">{{if $s.CategoryName}}{{$s.CategoryName}}{{else}}All categories{{end}}</dd>
+      <dt>Where</dt><dd id="p-where">All Germany</dd>
+      <dt>Price</dt><dd id="p-price">Any price</dd>
+      {{if .New}}<dt>First run</dt><dd>Silent, then only new ads</dd>{{end}}
+    </dl>
+    <div class="preview-alert">
+      <p class="preview-label">Your alerts will look like this</p>
+      <div class="tg">
+        <div class="tg-photo">Ad photo</div>
+        <div class="tg-text"><strong>🆕 Price</strong><br><span id="p-title">Ad title</span><br><small>📍 City · distance<br>🔎 <span id="p-name">Search name</span></small></div>
+        <div class="tg-btn">Open ad</div>
+      </div>
+    </div>
+    <button class="btn yellow save">{{if .New}}Save search{{else}}Save changes{{end}}</button>
+    <a class="plain-link cancel" href="{{$back}}">Cancel</a>
+  </aside>
+</form>
+{{template "foot"}}

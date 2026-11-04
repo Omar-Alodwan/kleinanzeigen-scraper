@@ -1,0 +1,36 @@
+{{define "head"}}<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Dealz</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>{{end}}
+
+{{define "run"}}<div class="run" data-run="{{.}}" role="status" hidden><div class="run-bar"><span></span></div><small></small></div>{{end}}
+
+{{define "actions"}}<button class="btn {{.RunClass}}" formaction="/searches/{{.S.ID}}/run" {{if .S.Paused}}disabled{{end}}>Run now</button>
+{{if .S.Paused}}<button class="btn line" formaction="/searches/{{.S.ID}}/resume">Resume</button>{{else}}<button class="btn line" formaction="/searches/{{.S.ID}}/pause">Pause</button>{{end}}{{end}}
+
+{{define "logo"}}<a class="logo" href="/">DEALZ</a>{{end}}
+
+{{define "ad"}}
+<li class="ad"><a href="{{.URL}}" target="_blank" rel="noopener">
+  <span class="ad-photo">
+    {{if .Image}}<img src="{{.Image}}" alt="" loading="lazy" referrerpolicy="no-referrer">{{else}}<span class="no-photo">No photo</span>{{end}}
+    <span class="sticker">{{price .Price .PriceType}}</span>
+    {{if .PrevPrice.Valid}}<span class="was">Was <s>{{.PrevPrice.Int64}} €</s></span>{{end}}
+  </span>
+  <span class="ad-body">
+    <strong>{{.Title}}</strong>
+    <small>{{.City}}{{if .Distance}} · {{.Distance}}{{end}}</small>
+    <small>{{adMeta .}}</small>
+  </span>
+</a></li>
+{{end}}
+
+{{define "foot"}}<script src="/static/app.js" defer></script>
+</body>
+</html>{{end}}
